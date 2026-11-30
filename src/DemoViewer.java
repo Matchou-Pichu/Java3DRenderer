@@ -16,7 +16,7 @@ class Vertex {
     }
 
     public static double VdotV(Vertex v1, Vertex v2){
-        return v1.getX() * v2.getX() + v1.getY() * v2.getY() + v1.getZ() * v2.getZ();
+        return (v1.getX() * v2.getX() + v1.getY() * v2.getY() + v1.getZ() * v2.getZ());
     }
 
     public double ComputeNorm(){
@@ -95,9 +95,14 @@ class Matrix3 {
 public class DemoViewer {
 
     public static Color getShade(Color color, double shade) {
-        int red = (int) (color.getRed() * shade);
-        int green = (int) (color.getGreen() * shade);
-        int blue = (int) (color.getBlue() * shade);
+        double redLinear = Math.pow(color.getRed(), 2.4) * shade;
+        double greenLinear = Math.pow(color.getGreen(), 2.4) * shade;
+        double blueLinear = Math.pow(color.getBlue(), 2.4) * shade;
+
+        int red = (int) Math.pow(redLinear, 1/2.4);
+        int green = (int) Math.pow(greenLinear, 1/2.4);
+        int blue = (int) Math.pow(blueLinear, 1/2.4);
+
         return new Color(red, green, blue);
     }
     
@@ -172,8 +177,13 @@ public class DemoViewer {
                     zBuffer[z] = Double.NEGATIVE_INFINITY;
                 }
 
-                Vertex light = new Vertex(0, 0, 1);
+                Vertex light = new Vertex(0, 1, 1);
                 double lightNorm = light.ComputeNorm();
+                light.x /= lightNorm;
+                light.y /= lightNorm;
+                light.z /= lightNorm;
+                System.out.println("----------- light Norm value -----------");
+                System.out.println(lightNorm);
 
                 for(Triangle t : tris){
 
@@ -195,9 +205,9 @@ public class DemoViewer {
                     Vertex ac = new Vertex(v3.x - v1.x, v3.y - v1.y, v3.z - v1.z);
 
                     Vertex norm = new Vertex(
-                                            ab.getX() * ac.getZ() - ab.getX() * ac.getY(), 
-                                            ab.getZ() * ac.getX() - ab.getX() * ac.getZ(),
-                                            ab.getX() * ac.getY() - ab.getY() * ac.getX()
+                            ab.y * ac.z - ab.z * ac.y,
+                            ab.z * ac.x - ab.x * ac.z,
+                            ab.x * ac.y - ab.y * ac.x
                     );
 
                     double normalNorm = norm.ComputeNorm();
@@ -206,9 +216,13 @@ public class DemoViewer {
                     norm.y /= normalNorm;
                     norm.z /= normalNorm;
                     
-                    double angleCos = Vertex.VdotV(norm, light) / (normalNorm * lightNorm);
+                    double angleCos = Math.abs((norm.x * light.x + norm.y * light.y + norm.z * light.z));
+                    //double angleCos = Math.abs(norm.z);
+                    
+                    System.out.println("----------- Angle cos value -----------");
+                    System.out.println(angleCos);
 
-                    // Retangular bounds for triangle  adn colorization
+                    // Retangular bounds for triangle and colorization
                     int minX = (int) Math.max(0, Math.ceil(Math.min(v1.x, Math.min(v2.x, v3.x))));
                     int maxX = (int) Math.min(img.getWidth() - 1, Math.floor(Math.max(v1.x, Math.max(v2.x, v3.x))));
 
@@ -230,7 +244,7 @@ public class DemoViewer {
                                 double depth = b1 * v1.getZ() + b2 * v2.getZ() + b3 * v3.getZ();
                                 int zInd = y * img.getWidth() + x;
                                 if (zBuffer[zInd] < depth){
-                                    img.setRGB(x, y, getShade(t.getColor(), angleCos).getRGB());
+                                    img.setRGB(x, y, getShade(t.color, angleCos).getRGB());
                                     zBuffer[zInd] = depth;
                                 }
                             }
